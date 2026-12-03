@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Call Break (Lakdi) Online</title>
+<meta name="theme-color" content="#0f5a3f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1><a href="/" id="homeLink">Call Break</a> <small id="sub">Lakdi · play online with friends</small></h1>
+    <div class="hbtns" id="hbtns"></div>
+  </header>
+
+  <!-- Home: create or join -->
+  <section id="home" class="screen">
+    <div class="table"><div class="felt intro">
+      <div class="panel">
+        <h2>Start a table</h2>
+        <label for="name">Your name</label>
+        <input id="name" maxlength="16" autocomplete="nickname" placeholder="e.g. Priya">
+        <label for="rounds">Rounds</label>
+        <select id="rounds"><option>3</option><option selected>5</option><option>7</option><option>10</option></select>
+        <button class="btn" id="createBtn">Create game</button>
+        <div class="or"><span>or join with a code</span></div>
+        <div class="row">
+          <input id="codeIn" maxlength="5" placeholder="CODE" autocapitalize="characters" aria-label="Game code">
+          <button class="btn ghost" id="joinCodeBtn">Join</button>
+        </div>
+        <p class="err" id="homeErr" role="alert"></p>
+      </div>
+      <div class="fan" aria-hidden="true"><span class="card"><b>A<i>♠</i></b><em>♠</em></span><span class="card red"><b>K<i>♥</i></b><em>♥</em></span><span class="card"><b>Q<i>♣</i></b><em>♣</em></span><span class="card red"><b>J<i>♦</i></b><em>♦</em></span></div>
+    </div></div>
+  </section>
+
+  <!-- Join from a shared link -->
+  <section id="join" class="screen" hidden>
+    <div class="table"><div class="felt intro">
+      <div class="panel">
+        <h2>Join game <span id="joinCode"></span></h2>
+        <p class="muted" id="joinWho"></p>
+        <label for="jname">Your name</label>
+        <input id="jname" maxlength="16" autocomplete="nickname" placeholder="e.g. Rahul">
+        <button class="btn" id="joinBtn">Take a seat</button>
+        <p class="err" id="joinErr" role="alert"></p>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- Lobby -->
+  <section id="lobby" class="screen" hidden>
+    <div class="table"><div class="felt intro">
+      <div class="panel wide">
+        <h2>Room <span id="lCode" class="code"></span></h2>
+        <p class="muted">Send this link to your friends. They open it, type their name and sit down.</p>
+        <div class="row"><input id="shareUrl" readonly aria-label="Invite link"><button class="btn" id="copyBtn">Copy link</button></div>
+        <a class="btn ghost wa" id="waBtn" href="#" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <ul class="seats" id="seatList"></ul>
+        <div class="row between" id="lobbyCtl"></div>
+        <p class="err" id="lobbyErr" role="alert"></p>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- Game -->
+  <section id="game" class="screen" hidden>
+    <div class="main">
+      <div>
+        <div class="table">
+          <div class="felt" id="felt"></div>
+          <div class="ov" id="ov"></div>
+        </div>
+        <div class="status" id="status" aria-live="polite"></div>
+        <div class="hand" id="hand" aria-label="Your hand"></div>
+      </div>
+      <aside class="side">
+        <h3>Scoreboard</h3>
+        <table class="sc" id="sc"></table>
+        <p class="note" id="lastTrick"></p>
+        <details>
+          <summary>How to play</summary>
+          <ul>
+            <li>13 cards each. ♠ spades always beat the other suits.</li>
+            <li>Call how many tricks you'll win (1–8).</li>
+            <li>Follow the led suit, and beat the winning card if you can.</li>
+            <li>Out of that suit? Play a spade, and beat any spade already down if you can. If you can't, play anything.</li>
+            <li>Make your call: call + 0.1 per extra trick. Miss it: minus your call.</li>
+          </ul>
+        </details>
+      </aside>
+    </div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
