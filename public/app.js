@@ -12,6 +12,90 @@
     del(k) { try { localStorage.removeItem(k); } catch { /* private mode */ } },
   };
   let me = { code: null, token: null }, S = null, prevTrick = [];
+
+  // ---------- sound effects (made in the browser, no audio files) ----------
+  const Snd = (() => {
+    let ctx = null, on = store.get('cb-sound') !== 'off';
+    const ac = () => {
+      if (!ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; ctx = new C(); }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    };
+    function tone(freq, dur, { type = 'sine', vol = 0.2, at = 0, slide = 0 } = {}) {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + at, o = c.createOscillator(), g = c.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(20, freq * slide), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur + 0.03);
+    }
+    function noise(dur, { vol = 0.3, at = 0, freq = 2000, q = 1, type = 'bandpass' } = {}) {
+      const c = ac(); if (!c) return;
+      const t = c.currentTime + at, n = Math.floor(c.sampleRate * dur), b = c.createBuffer(1, n, c.sampleRate), d = b.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3);
+      const src = c.createBufferSource(), f = c.createBiquadFilter(), g = c.createGain();
+      src.buffer = b; f.type = type; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+      src.connect(f).connect(g).connect(c.destination); src.start(t);
+    }
+    const notes = (list, opts) => list.forEach(([f, at, dur]) => tone(f, dur, { ...opts, at }));
+    const fx = {
+      card() { noise(0.07, { vol: 0.55, freq: 2600, q: 0.8 }); tone(170, 0.06, { type: 'triangle', vol: 0.08 }); },
+      trump() { noise(0.12, { vol: 0.6, freq: 1100, q: 0.7 }); tone(120, 0.3, { type: 'triangle', vol: 0.28, slide: 0.55 }); tone(392, 0.18, { type: 'square', vol: 0.04, at: 0.04 }); },
+      deal() { for (let i = 0; i < 13; i++) noise(0.035, { vol: 0.35, freq: 2800 + Math.random() * 1800, q: 1.2, at: i * 0.05 }); },
+      bid() { tone(660, 0.08, { type: 'triangle', vol: 0.15 }); tone(990, 0.1, { type: 'triangle', vol: 0.12, at: 0.06 }); },
+      turn() { tone(784, 0.16, { vol: 0.18 }); tone(1175, 0.28, { vol: 0.15, at: 0.12 }); },
+      winTrick() { notes([[523, 0, 0.16], [659, 0.08, 0.16], [784, 0.16, 0.26]], { type: 'triangle', vol: 0.16 }); },
+      loseTrick() { noise(0.28, { vol: 0.22, freq: 700, q: 0.4, type: 'lowpass' }); },
+      roundGood() { notes([[523, 0, 0.25], [659, 0.11, 0.25], [784, 0.22, 0.25], [1047, 0.33, 0.45]], { type: 'triangle', vol: 0.16 }); },
+      roundBad() { notes([[392, 0, 0.3], [330, 0.16, 0.3], [262, 0.32, 0.5]], { type: 'sawtooth', vol: 0.06 }); },
+      gameWin() { notes([[523, 0, 0.18], [523, 0.15, 0.18], [523, 0.3, 0.18], [698, 0.45, 0.4], [880, 0.8, 0.25], [784, 1, 0.25], [1047, 1.2, 0.7]], { type: 'triangle', vol: 0.17 }); },
+      join() { tone(440, 0.1, { vol: 0.15, slide: 2 }); },
+      error() { tone(140, 0.18, { type: 'square', vol: 0.06 }); },
+    };
+    return {
+      play(name) { if (!on) return; try { fx[name](); } catch { /* audio unavailable */ } },
+      get on() { return on; },
+      toggle() { on = !on; store.set('cb-sound', on ? 'on' : 'off'); if (on) ac(); return on; },
+      unlock() { if (on) ac(); },
+    };
+  })();
+  const sndBtn = () => {
+    const b = $('sndBtn');
+    b.setAttribute('aria-pressed', String(Snd.on));
+    b.title = Snd.on ? 'Sound on (click to mute)' : 'Sound off (click to unmute)';
+    b.classList.toggle('muted', !Snd.on);
+  };
+  // Browsers only allow sound after the player has touched the page.
+  document.addEventListener('pointerdown', () => Snd.unlock());
+  document.addEventListener('keydown', () => Snd.unlock());
+
+  // Compare the previous and new game state and play a sound for what changed.
+  function sounds(p, s) {
+    if (!p || p.code !== s.code) return;
+    if (s.phase === 'lobby') {
+      if (s.seats.filter(Boolean).length > p.seats.filter(Boolean).length) Snd.play('join');
+      return;
+    }
+    if (s.phase === 'bid' && (p.phase !== 'bid' || s.round !== p.round)) Snd.play('deal');
+    if (s.round === p.round && s.bids.some((b, i) => b != null && p.bids[i] == null)) Snd.play('bid');
+    if (s.trick.length > (p.trick.length === 4 ? 0 : p.trick.length)) {
+      const c = s.trick[s.trick.length - 1].c;
+      Snd.play(c.s === 'S' && s.trick[0].c.s !== 'S' ? 'trump' : 'card');
+    }
+    if (s.trickWinner >= 0 && p.trickWinner < 0) {
+      setTimeout(() => Snd.play(s.trickWinner === s.you ? 'winTrick' : 'loseTrick'), 380);
+    }
+    const mine = v => (v.phase === 'bid' || v.phase === 'play') && v.turn === v.you && v.trick.length < 4;
+    if (mine(s) && !mine(p)) setTimeout(() => Snd.play('turn'), 220);
+    if (s.phase !== p.phase && (s.phase === 'roundEnd' || s.phase === 'over')) {
+      if (s.phase === 'over') {
+        const m = Math.max(...s.totals);
+        Snd.play(s.totals[s.you] === m ? 'gameWin' : 'roundBad');
+      } else Snd.play((s.scores[s.you] || [])[s.round - 1] >= 0 ? 'roundGood' : 'roundBad');
+    }
+  }
   let urlCode = (new URLSearchParams(location.search).get('room') || '').toUpperCase();
 
   const show = id => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; };
@@ -84,7 +168,7 @@
   };
   $('homeLink').onclick = e => { e.preventDefault(); if (me.code) emit('leave'); goHome(); };
 
-  socket.on('state', st => { S = st; render(); });
+  socket.on('state', st => { const prev = S; S = st; sounds(prev, st); render(); });
   socket.on('kicked', () => { store.del('cb-token-' + me.code); goHome('The host removed you from the table.'); });
   socket.on('connect', () => {
     if (me.code && me.token) emit('join', { code: me.code, token: me.token }).then(r => { if (!r.ok) goHome(r.error); });
@@ -103,8 +187,10 @@
     else if (a === 'leave') { await emit('leave'); store.del('cb-token-' + me.code); return goHome(); }
     else if (a === 'exit') { await emit('leave'); goHome(); return toast('You can rejoin from the same link'); }
     else r = await emit(a, { seat });
-    if (r && !r.ok) toast(r.error);
+    if (r && !r.ok) { toast(r.error); Snd.play('error'); }
   });
+  $('sndBtn').onclick = () => { Snd.toggle(); sndBtn(); if (Snd.on) Snd.play('bid'); };
+  sndBtn();
   document.addEventListener('change', e => {
     if (e.target.id === 'rsel') emit('setRounds', { rounds: +e.target.value }).then(r => { if (!r.ok) toast(r.error); });
   });
@@ -199,8 +285,8 @@
     const ov = $('ov'), host = S.you === S.host;
     if (S.phase === 'bid' && S.turn === S.you) {
       const made = S.bids.map((b, i) => (b != null && i !== S.you ? `${esc(nm(i))} ${b}` : '')).filter(Boolean).join(' · ');
-      ov.innerHTML = `<div class="box"><h2>Make your call</h2><p>${made ? 'Calls so far: ' + made + '.' : 'You call first.'} Hint: about ${S.hint} looks right.</p>
-        <div class="bids">${[1, 2, 3, 4, 5, 6, 7, 8].map(n => `<button data-act="bid" data-n="${n}" class="${n === S.hint ? 'sug' : ''}">${n}</button>`).join('')}</div></div>`;
+      ov.innerHTML = `<div class="box"><h2>Make your call</h2><p>${made ? 'Calls so far: ' + made + '.' : 'You call first.'} Hint: about ${S.hint} looks right.</p><p class="small">Win double your call or more and you lose your call.</p>
+        <div class="bids">${[2, 3, 4, 5, 6, 7, 8].map(n => `<button data-act="bid" data-n="${n}" class="${n === S.hint ? 'sug' : ''}">${n}</button>`).join('')}</div></div>`;
     } else if (S.phase === 'roundEnd' || S.phase === 'over') {
       const r = S.round - 1;
       const rows = [0, 1, 2, 3].map(i => {

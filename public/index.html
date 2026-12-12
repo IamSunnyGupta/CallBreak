@@ -13,7 +13,13 @@
 <div class="wrap">
   <header>
     <h1><a href="/" id="homeLink">Call Break</a> <small id="sub">Lakdi · play online with friends</small></h1>
-    <div class="hbtns" id="hbtns"></div>
+    <div class="hbtns">
+      <button class="btn ghost snd" id="sndBtn" aria-label="Sound effects" aria-pressed="true">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path class="w" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="x" d="M16.5 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <span>Sound</span>
+      </button>
+      <div class="hbtns" id="hbtns"></div>
+    </div>
   </header>
 
   <!-- Home: create or join -->
@@ -85,10 +91,11 @@
           <summary>How to play</summary>
           <ul>
             <li>13 cards each. ♠ spades always beat the other suits.</li>
-            <li>Call how many tricks you'll win (1–8).</li>
+            <li>Call how many tricks you'll win (2–8).</li>
             <li>Follow the led suit, and beat the winning card if you can.</li>
             <li>Out of that suit? Play a spade, and beat any spade already down if you can. If you can't, play anything.</li>
             <li>Make your call: call + 0.1 per extra trick. Miss it: minus your call.</li>
+            <li>Win double your call or more (call 3, win 6+): minus your call too.</li>
           </ul>
         </details>
       </aside>
