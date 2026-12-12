@@ -36,8 +36,12 @@ function legal(h, t) {
   }
   return h.slice();
 }
+// Score for one round. Short of the call, or double the call or more: minus the call.
+// Otherwise: the call plus 0.1 for each extra trick.
+const MIN_BID = 2, MAX_BID = 8;
 function roundScore(bid, won) {
-  return won >= bid ? Math.round((bid + (won - bid) / 10) * 10) / 10 : -bid;
+  if (won < bid || won >= bid * 2) return -bid;
+  return Math.round((bid + (won - bid) / 10) * 10) / 10;
 }
 
 function botBid(h) {
@@ -55,7 +59,7 @@ function botBid(h) {
     if (a.includes(13) && a.length >= 2) t += a.length <= 4 ? 0.6 : 0.25;
     if (a.length <= 1 && sp.length >= 3) t += a.length === 0 ? 0.7 : 0.35;
   }
-  return Math.max(1, Math.min(8, Math.round(t)));
+  return Math.max(MIN_BID, Math.min(MAX_BID, Math.round(t)));
 }
 function isTop(room, p, c) {
   for (let r = c.r + 1; r <= 14; r++) {
@@ -176,7 +180,7 @@ class Room {
   bid(i, n) {
     n = Number(n);
     if (this.phase !== 'bid' || this.turn !== i) return 'Not your turn to call';
-    if (!Number.isInteger(n) || n < 1 || n > 8) return 'Call must be between 1 and 8';
+    if (!Number.isInteger(n) || n < MIN_BID || n > MAX_BID) return `Call must be between ${MIN_BID} and ${MAX_BID}`;
     this.bids[i] = n;
     if (this.bids.every(b => b !== null)) {
       this.phase = 'play';
@@ -285,4 +289,4 @@ class Room {
   }
 }
 
-module.exports = { Room, legal, winner, botBid, roundScore, key };
+module.exports = { Room, legal, winner, botBid, roundScore, key, MIN_BID, MAX_BID };

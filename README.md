@@ -8,8 +8,11 @@ everyone types their name and sits down. Empty seats can be filled with computer
 - Create a game, get a 5-letter room code and an invite link (Copy or WhatsApp share)
 - Friends join from the link and type their name, no account needed
 - Host can add or remove computer players, choose 3 / 5 / 7 / 10 rounds, and start
-- Standard rules: spades are trump, follow suit and beat if you can, trump when void, calls 1–8
+- Standard rules: spades are trump, follow suit and beat if you can, trump when void, calls 2–8
 - Scoring: call + 0.1 per extra trick, or minus the call if you fall short
+  or win double your call or more (call 3 and win 6+ scores -3)
+- Sound effects for dealing, calls, card plays, trumps, tricks, round and game results,
+  with a Sound button to mute (remembered on each device)
 - Cards are dealt on the server and each player only receives their own hand (no peeking)
 - Refreshing the page or losing connection puts you back in your seat
 - If someone drops out mid-game, the host can let a computer play for them
